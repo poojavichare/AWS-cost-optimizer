@@ -2,14 +2,13 @@ import boto3
 import datetime
 
 cloudwatch = boto3.client('cloudwatch')
-ec2 = boto3.client('ec2')
+ec2 = boto3.client('ec2', region_name='us-east-1')
 dynamodb = boto3.resource('dynamodb')
 compute_optimizer = boto3.client('compute-optimizer')
 
 table = dynamodb.Table('CostOptimization')
 
 def lambda_handler(event, context):
-    # --- Part 1: Idle Instance Check ---
     instances = ec2.describe_instances(Filters=[
         {'Name': 'instance-state-name', 'Values': ['running']}
     ])
@@ -36,8 +35,7 @@ def lambda_handler(event, context):
                 avg_cpu = sum(dp['Average'] for dp in metrics['Datapoints']) / len(metrics['Datapoints'])
             else:
                 avg_cpu = 0
-            
-            # Idle check
+
             if avg_cpu < 5:
                 table.put_item(Item={
                     'ResourceId': instance_id,
@@ -48,7 +46,6 @@ def lambda_handler(event, context):
                     'Status': 'Open'
                 })
     
-    # --- Part 2: Compute Optimizer Recommendations ---
     recommendations = compute_optimizer.get_ec2_instance_recommendations()
     
     for rec in recommendations['instanceRecommendations']:
@@ -56,7 +53,6 @@ def lambda_handler(event, context):
         finding = rec['finding']  # e.g. "Overprovisioned"
         
         if finding == "Overprovisioned":
-            # Pick first recommended option
             if rec['recommendationOptions']:
                 option = rec['recommendationOptions'][0]
                 rec_type = option['instanceType']

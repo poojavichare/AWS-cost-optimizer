@@ -4,19 +4,18 @@ from boto3.dynamodb.conditions import Key
 
 dynamodb = boto3.resource('dynamodb')
 table = dynamodb.Table('CostOptimization')
-ec2 = boto3.client('ec2')   # ✅ needed for stop/terminate/delete
+ec2 = boto3.client('ec2')
 
 def lambda_handler(event, context):
     method = event['httpMethod']
     path = event['path']
     print(path)
     headers = {
-        "Access-Control-Allow-Origin": "*",   # replace * with frontend domain in prod
+        "Access-Control-Allow-Origin": "*",
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type"
     }
-    
-    # ✅ Handle CORS preflight
+
     if method == "OPTIONS":
         return {
             "statusCode": 200,
@@ -74,8 +73,7 @@ def lambda_handler(event, context):
                 elif issue == "Old Snapshot" and action == "delete":
                     ec2.delete_snapshot(SnapshotId=resource_id)
                     result = {"message": f"Snapshot {resource_id} deleted"}
-            
-            # ✅ Update DynamoDB
+
             table.update_item(
                 Key={'ResourceId': resource_id, 'Issue': issue},
                 UpdateExpression="SET #s = :status",

@@ -12,7 +12,6 @@ def lambda_handler(event, context):
     cutoff_days = 1
     cutoff_date = now - datetime.timedelta(days=cutoff_days)
 
-    # --- Part 1: EBS Volumes ---
     volumes = ec2.describe_volumes(Filters=[])
     for vol in volumes['Volumes']:
         vol_id = vol['VolumeId']
@@ -20,7 +19,6 @@ def lambda_handler(event, context):
         size = vol['Size']  # GB
         vol_type = vol['VolumeType']
 
-        # 1️⃣ Unattached Volumes
         if state == 'available':
             table.put_item(Item={
                 'ResourceId': vol_id,
@@ -31,7 +29,6 @@ def lambda_handler(event, context):
                 'Status': 'Open'
             })
 
-        # 2️⃣ gp2 Check
         if vol_type == 'gp2':
             table.put_item(Item={
                 'ResourceId': vol_id,
@@ -42,7 +39,6 @@ def lambda_handler(event, context):
                 'Status': 'Open'
             })
 
-        # 3️⃣ Overprovisioned Volume Check (using CloudWatch Agent metrics)
         try:
             metrics = cloudwatch.get_metric_statistics(
                 Namespace='CWAgent',
@@ -68,7 +64,6 @@ def lambda_handler(event, context):
         except Exception as e:
             print(f"No usage metrics for volume {vol_id}: {str(e)}")
 
-    # --- Part 2: Old Snapshots ---
     snapshots = ec2.describe_snapshots(OwnerIds=['self'])
     for snap in snapshots['Snapshots']:
         snap_id = snap['SnapshotId']
