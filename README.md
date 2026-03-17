@@ -28,3 +28,13 @@ How It Works
 4. Fetch Compute Optimizer recommendations
 
 5. Store results in DynamoDB
+
+Use Cases
+
+1. Reduce AWS monthly bill 
+
+2. Identify unused infrastructure
+
+3. Improve resource efficiency
+
+4. Support FinOps practices
